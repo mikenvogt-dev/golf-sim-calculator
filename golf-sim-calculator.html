@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Golf Simulator Room Design Calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f3f2ee;
+      --bg-tertiary: #ebe9e3;
+      --text-primary: #1a1a18;
+      --text-secondary: #5a5a54;
+      --text-tertiary: #8a8a82;
+      --border-light: rgba(30,30,20,0.12);
+      --border-mid: rgba(30,30,20,0.22);
+      --green: #2d6a4f;
+      --green-light: #52b788;
+      --green-pale: #d8f3dc;
+      --amber: #b45309;
+      --amber-pale: #fef3c7;
+      --red: #b91c1c;
+      --red-pale: #fee2e2;
+      --blue: #1d4ed8;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1c1c19;
+        --bg-secondary: #252521;
+        --bg-tertiary: #2e2e2a;
+        --text-primary: #e8e6de;
+        --text-secondary: #a0a098;
+        --text-tertiary: #6e6e68;
+        --border-light: rgba(255,255,240,0.10);
+        --border-mid: rgba(255,255,240,0.18);
+        --green: #52b788;
+        --green-pale: #1b4332;
+        --amber: #fbbf24;
+        --amber-pale: #451a03;
+        --red: #f87171;
+        --red-pale: #7f1d1d;
+      }
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .page-wrap {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .card {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: 0.875rem;
+    }
+
+    .unit-toggle {
+      display: flex;
+      border: 0.5px solid var(--border-mid);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      width: fit-content;
+      margin-bottom: 1.5rem;
+    }
+
+    .unit-toggle button {
+      border: none;
+      border-radius: 0;
+      padding: 7px 20px;
+      font-size: 13px;
+      font-family: var(--font);
+      font-weight: 400;
+      background: var(--bg-primary);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .unit-toggle button.active {
+      background: var(--text-primary);
+      color: var(--bg-primary);
+    }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 14px;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .input-group label {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .input-group input,
+    .input-group select {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 14px;
+      font-family: var(--font);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 0.5px solid var(--border-mid);
+      border-radius: var(--radius-md);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .input-group input:focus,
+    .input-group select:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 2px rgba(45,106,79,0.15);
+    }
+
+    .divider {
+      height: 0.5px;
+      background: var(--border-light);
+      margin: 1.5rem 0;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      padding: 0.875rem 1rem;
+    }
+
+    .metric .m-label {
+      font-size: 11.5px;
+      color: var(--text-tertiary);
+      margin-bottom: 4px;
+      line-height: 1.3;
+    }
+
+    .metric .m-value {
+      font-size: 21px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+
+    .metric .m-sub {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      margin-top: 3px;
+    }
+
+    .metric.good .m-value { color: var(--green); }
+    .metric.warn .m-value { color: var(--amber); }
+    .metric.bad .m-value { color: var(--red); }
+
+    .viz-wrap {
+      border: 0.5px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      background: var(--bg-secondary);
+    }
+
+    .viz-label {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      padding: 8px 14px 4px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    canvas#roomViz {
+      display: block;
+      width: 100%;
+      height: 200px;
+    }
+
+    .advisory {
+      border-left: 2px solid var(--border-light);
+      padding: 0.625rem 1rem;
+      margin-bottom: 0.625rem;
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .advisory.ok { border-color: var(--green); background: color-mix(in srgb, var(--green-pale) 30%, transparent); }
+    .advisory.caution { border-color: var(--amber); background: color-mix(in srgb, var(--amber-pale) 30%, transparent); }
+    .advisory.error { border-color: var(--red); background: color-mix(in srgb, var(--red-pale) 30%, transparent); }
+    .advisory strong { font-weight: 600; color: var(--text-primary); }
+
+    .shadow-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      border: 1.5px solid var(--red);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+      background: color-mix(in srgb, var(--red-pale) 20%, transparent);
+    }
+
+    .shadow-banner .sb-icon {
+      font-size: 22px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .shadow-banner .sb-body h3 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--red);
+      margin-bottom: 4px;
+    }
+
+    .shadow-banner .sb-body p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      margin-bottom: 6px;
+    }
+
+    .shadow-banner .sb-body p:last-child { margin-bottom: 0; }
+
+    .fix-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .fix-list li {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      padding: 4px 8px;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-sm);
+      border-left: 2px solid var(--border-mid);
+    }
+
+    .fix-list li strong { color: var(--text-primary); font-weight: 600; }
+
+    .metric.shadow .m-value { color: var(--red); }
+
+    .proj-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    .proj-card {
+      border: 0.5px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.25rem;
+      background: var(--bg-primary);
+    }
+
+    .proj-card h4 {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 0.5rem;
+    }
+
+    .proj-card p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+      margin-bottom: 2px;
+    }
+
+    .proj-card .throw-val {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0.375rem 0 0.25rem;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-tertiary);
+      color: var(--text-tertiary);
+      margin-top: 4px;
+    }
+
+    .tag.green { background: var(--green-pale); color: var(--green); }
+    .tag.amber { background: var(--amber-pale); color: var(--amber); }
+
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-tertiary);
+      margin-top: 2rem;
+      padding-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <header>
+    <h1>Golf Simulator Room Calculator</h1>
+    <p>Optimal screen size, hitting enclosure, and projector throw distance for your space.</p>
+  </header>
+
+  <div class="card">
+    <div class="section-label">Units</div>
+    <div class="unit-toggle">
+      <button class="active" id="btn-ft" onclick="setUnit('ft')">Feet / Inches</button>
+      <button id="btn-m" onclick="setUnit('m')">Meters / cm</button>
+    </div>
+
+    <div class="section-label">Room dimensions</div>
+    <div class="input-grid" style="margin-bottom:1.5rem;">
+      <div class="input-group">
+        <label>Room length <span id="lbl-len">(ft)</span></label>
+        <input type="number" id="roomLen" value="20" min="8" max="60" step="0.5" oninput="calc()">
+      </div>
+      <div class="input-group">
+        <label>Room width <span id="lbl-wid">(ft)</span></label>
+        <input type="number" id="roomWid" value="14" min="8" max="40" step="0.5" oninput="calc()">
+      </div>
+      <div class="input-group">
+        <label>Ceiling height <span id="lbl-ht">(ft)</span></label>
+        <input type="number" id="roomHt" value="9" min="7" max="20" step="0.5" oninput="calc()">
+      </div>
+    </div>
+
+    <div class="section-label">Golfer &amp; swing</div>
+    <div class="input-grid" style="margin-bottom:1.5rem;">
+      <div class="input-group">
+        <label>Player height <span id="lbl-ph">(ft)</span></label>
+        <input type="number" id="playerHt" value="6" min="4.5" max="7" step="0.1" oninput="calc()">
+      </div>
+      <div class="input-group">
+        <label>Driver shaft <span id="lbl-shaft">(in)</span></label>
+        <input type="number" id="shaftLen" value="45" min="38" max="50" step="0.5" oninput="calc()">
+      </div>
+      <div class="input-group">
+        <label>Swing type</label>
+        <select id="swingType" onchange="calc()">
+          <option value="standard">Standard</option>
+          <option value="wide">Wide / powerful</option>
+          <option value="compact">Compact / chipping</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="section-label">Launch monitor type</div>
+    <div class="input-grid" style="margin-bottom:1.5rem;">
+      <div class="input-group" style="grid-column: 1 / -1; max-width: 380px;">
+        <label>Launch monitor placement</label>
+        <select id="launchMonitor" onchange="calc()">
+          <option value="camera">Camera / photometric — beside ball (1–2 ft behind)</option>
+          <option value="radar">Radar — behind golfer (6–8 ft behind)</option>
+          <option value="overhead">Overhead / ceiling-mounted (no floor space needed)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="section-label">Projector type &amp; mount</div>
+    <div class="input-grid">
+      <div class="input-group" style="grid-column: 1 / -1; max-width: 380px;">
+        <label>Throw type</label>
+        <select id="projType" onchange="calc()">
+          <option value="standard">Standard throw (1.5–2.0x ratio)</option>
+          <option value="short">Short throw (0.8–1.5x ratio)</option>
+          <option value="ultra">Ultra-short throw (&lt;0.8x ratio)</option>
+        </select>
+      </div>
+      <div class="input-group" style="grid-column: 1 / -1; max-width: 380px;">
+        <label>Mount position</label>
+        <select id="mountPos" onchange="calc()">
+          <option value="ceiling-rear">Ceiling — behind golfer (toward back wall)</option>
+          <option value="ceiling-over">Ceiling — over golfer or forward</option>
+          <option value="screen-end">Near screen / short-throw shelf</option>
+          <option value="rear-proj">Rear projection (behind screen)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">Recommended setup</div>
+    <div class="results-grid" id="results-grid" style="margin-bottom:1.25rem;"></div>
+    <div class="viz-wrap">
+      <div class="viz-label">Top-down room layout</div>
+      <canvas id="roomViz" aria-label="Top-down diagram showing screen, golfer position, swing arc, and projector placement."></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">Advisories</div>
+    <div id="advisories"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">Projector throw distance by type</div>
+    <div class="proj-grid" id="proj-grid"></div>
+  </div>
+
+  <footer>Golf Simulator Room Calculator &mdash; adjust inputs above and results update instantly.</footer>
+
+</div>
+
+<script>
+let unit = 'ft';
+
+function setUnit(u) {
+  unit = u;
+  document.getElementById('btn-ft').classList.toggle('active', u === 'ft');
+  document.getElementById('btn-m').classList.toggle('active', u === 'm');
+  ['lbl-len','lbl-wid','lbl-ht','lbl-ph'].forEach(id => {
+    document.getElementById(id).textContent = u === 'ft' ? '(ft)' : '(m)';
+  });
+  document.getElementById('lbl-shaft').textContent = u === 'ft' ? '(in)' : '(cm)';
+
+  ['roomLen','roomWid','roomHt','playerHt'].forEach(id => {
+    const v = parseFloat(document.getElementById(id).value);
+    if (!isNaN(v)) document.getElementById(id).value = u === 'm' ? (v * 0.3048).toFixed(2) : (v / 0.3048).toFixed(1);
+  });
+  const shaft = parseFloat(document.getElementById('shaftLen').value);
+  if (!isNaN(shaft)) document.getElementById('shaftLen').value = u === 'm' ? (shaft * 2.54).toFixed(1) : (shaft / 2.54).toFixed(1);
+  calc();
+}
+
+function toFt(v) { return unit === 'm' ? v / 0.3048 : v; }
+function fromFt(v) { return unit === 'm' ? v * 0.3048 : v; }
+function disp(v, dec) {
+  dec = dec === undefined ? 1 : dec;
+  return parseFloat(v.toFixed(dec)) + (unit === 'ft' ? ' ft' : ' m');
+}
+
+function calc() {
+  const lenFt = toFt(parseFloat(document.getElementById('roomLen').value) || 20);
+  const widFt = toFt(parseFloat(document.getElementById('roomWid').value) || 14);
+  const htFt  = toFt(parseFloat(document.getElementById('roomHt').value)  || 9);
+  const phFt  = toFt(parseFloat(document.getElementById('playerHt').value) || 6);
+  const shaftVal = parseFloat(document.getElementById('shaftLen').value) || 45;
+  const shaftIn  = unit === 'm' ? shaftVal / 2.54 : shaftVal;
+  const swing    = document.getElementById('swingType').value;
+  const projType = document.getElementById('projType').value;
+  const mountPos     = document.getElementById('mountPos').value;
+  const launchMon    = document.getElementById('launchMonitor').value;
+  // Space required behind the golfer for the launch monitor
+  // Radar: 6-8 ft (use 7 ft recommended midpoint); Camera: 2 ft; Overhead: 0 ft
+  const lmRearSpaceFt = launchMon === 'radar' ? 7 : launchMon === 'camera' ? 2 : 0;
+
+  const swingMult = swing === 'wide' ? 1.12 : swing === 'compact' ? 0.88 : 1.0;
+
+  // Arc radius = shaft length + arm reach from shoulder pivot to grip.
+  // Arm reach (shoulder to grip) scales with player height:
+  //   upper arm ~17% of height, forearm ~15%, hand grip ~4% = ~36% of height.
+  // At address, the arms hang at a slight angle so effective horizontal reach
+  // is about 92% of that, giving ~0.33 × height.
+  // The swing arc is this reach + shaft length, scaled by swing type.
+  const armReachFt = phFt * 0.33;
+  const arcRadius  = (armReachFt + (shaftIn / 12)) * swingMult;
+
+  const minClearSide = arcRadius * 2 + 2;
+  const maxScreenW = Math.min(widFt - 2, (lenFt - 3) * 0.7);
+  const recScreenW = Math.min(maxScreenW, Math.max(10, widFt * 0.78));
+  const maxScreenH = htFt - 1.5;
+  const recScreenH = Math.min(maxScreenH, recScreenW * (9/16));
+  // Hitting distance has four constraints — we take the largest:
+  // 1. Swing arc floor: arcRadius + 1.5 ft so club never reaches screen
+  // 2. Industry standard minimum: 10 ft per major simulator manufacturers
+  // 3. Room allocation: position golfer so launch monitor fits behind them
+  //    i.e. golfer sits lmRearSpaceFt from back wall → hitDist = lenFt - lmRearSpaceFt - arcRadius
+  //    (arcRadius = swing space needed behind golfer)
+  // 4. Room proportion comfort: 27% of room length
+  // We target the room-allocation figure as the primary driver when LM needs rear space.
+  const minHitDistFt   = arcRadius + 1.5;
+  const lmBasedDistFt  = lenFt - lmRearSpaceFt - arcRadius;
+  const hitDistFt      = Math.max(minHitDistFt, 9, Math.min(lmBasedDistFt, lenFt * 0.27 + 2));
+  const ceilClear  = htFt - (phFt + 1.0);
+  const sideClear  = (widFt - minClearSide) / 2;
+
+  const throwRatioRec = projType === 'ultra' ? 0.58 : projType === 'short' ? 1.1 : 1.7;
+  const throwBasedDistFt = throwRatioRec * recScreenW;
+
+  // Adjust actual projector position based on mount selection.
+  // ceiling-rear: at throw-ratio distance (may be behind golfer)
+  // ceiling-over: clamp to just forward of golfer position
+  // screen-end:   shelf near the screen, 1-2 ft out
+  // rear-proj:    behind the screen, shown at screen wall
+  let projDistRecFt;
+  if (mountPos === 'ceiling-rear') {
+    projDistRecFt = throwBasedDistFt;
+  } else if (mountPos === 'ceiling-over') {
+    // Place projector just outside the forward edge of the backswing arc.
+    // That edge is at (hitDistFt - arcRadius) from the screen.
+    // Subtract a 0.5 ft clearance buffer so it sits just clear of the arc.
+    // Clamp to at least 1 ft from the screen face.
+    projDistRecFt = Math.max(1.0, hitDistFt - arcRadius - 0.5);
+  } else if (mountPos === 'screen-end') {
+    projDistRecFt = Math.min(throwBasedDistFt, 2.0);
+  } else {
+    projDistRecFt = 0.5; // rear-proj: shown at screen wall
+  }
+  const projDistRec = fromFt(projDistRecFt);
+
+  // Shadow zone logic.
+  // The true shadow zone starts not at the golfer's feet but at the
+  // forward edge of the backswing arc: (hitDistFt - arcRadius).
+  // Any projector closer to the screen than that point is fully clear.
+  // Between (hitDistFt - arcRadius) and hitDistFt is a partial/possible zone
+  // (club passes through on backswing). Beyond hitDistFt is the full shadow zone.
+  const arcSafeLineFt   = hitDistFt - arcRadius; // forward edge of backswing
+  const projIsBehindArc = projDistRecFt > arcSafeLineFt;
+  const projIsBehindGolfer = projDistRecFt > hitDistFt;
+  const distBehindGolfer = projDistRecFt - hitDistFt; // ft behind golfer standing pos
+  const distIntoArc = projDistRecFt - arcSafeLineFt; // ft into the swing arc zone
+
+  // Beam angle from ceiling mount to screen bottom at golfer's head height
+  const ceilMountHt = htFt - 0.5;
+  const headHt = phFt + 0.25;
+  const horizDist = Math.abs(projDistRecFt - hitDistFt);
+  const beamAngleDeg = horizDist > 0.1
+    ? Math.atan2(ceilMountHt - headHt, horizDist) * 180 / Math.PI
+    : 90;
+
+  let shadowRisk = 'none';
+  if (mountPos === 'rear-proj' || mountPos === 'screen-end') {
+    shadowRisk = 'none';
+  } else if (mountPos === 'ceiling-over') {
+    // Safe only if projector clears the full backswing arc (forward of arcSafeLineFt).
+    // If it lands inside the arc zone but still forward of the golfer: possible risk (backswing).
+    // If it lands behind the golfer's standing position: certain risk.
+    if (!projIsBehindArc) {
+      shadowRisk = 'none';
+    } else if (!projIsBehindGolfer) {
+      shadowRisk = 'possible'; // inside backswing arc zone but forward of golfer
+    } else {
+      shadowRisk = 'certain';
+    }
+  } else if (mountPos === 'ceiling-rear') {
+    if (!projIsBehindArc) {
+      shadowRisk = 'none';
+    } else if (!projIsBehindGolfer) {
+      shadowRisk = 'possible';
+    } else if (beamAngleDeg > 20 && distBehindGolfer < 2) {
+      shadowRisk = 'possible'; // steep angle close to golfer, might clear
+    } else {
+      shadowRisk = 'certain';
+    }
+  }
+
+  const sc = ceilClear >= 2 ? 'good' : ceilClear >= 1 ? 'warn' : 'bad';
+  const ss = sideClear >= 2 ? 'good' : sideClear >= 0.5 ? 'warn' : 'bad';
+  const sl = lenFt >= 15 ? 'good' : lenFt >= 12 ? 'warn' : 'bad';
+  const shadowMetricClass = shadowRisk === 'none' ? 'good' : shadowRisk === 'possible' ? 'warn' : 'shadow';
+  const shadowMetricVal = shadowRisk === 'none' ? 'No shadow risk' : shadowRisk === 'possible' ? 'Possible shadow' : 'Shadow zone!';
+
+  document.getElementById('results-grid').innerHTML = `
+    <div class="metric ${sl}">
+      <div class="m-label">Screen width</div>
+      <div class="m-value">${disp(fromFt(recScreenW))}</div>
+      <div class="m-sub">max ${disp(fromFt(maxScreenW))}</div>
+    </div>
+    <div class="metric ${sl}">
+      <div class="m-label">Screen height</div>
+      <div class="m-value">${disp(fromFt(recScreenH))}</div>
+      <div class="m-sub">16:9 aspect ratio</div>
+    </div>
+    <div class="metric ${sc}">
+      <div class="m-label">Ceiling clearance</div>
+      <div class="m-value">${disp(fromFt(ceilClear))}</div>
+      <div class="m-sub">above swing arc</div>
+    </div>
+    <div class="metric ${ss}">
+      <div class="m-label">Side clearance</div>
+      <div class="m-value">${disp(fromFt(sideClear))}</div>
+      <div class="m-sub">per side of swing</div>
+    </div>
+    <div class="metric ${sl}">
+      <div class="m-label">Hitting distance</div>
+      <div class="m-value">${disp(fromFt(hitDistFt))}</div>
+      <div class="m-sub">${hitDistFt <= minHitDistFt + 0.01 ? 'swing-limited' : hitDistFt <= 9.01 ? 'industry minimum' : lmRearSpaceFt > 0 && hitDistFt <= lmBasedDistFt + 0.01 ? 'launch monitor spaced' : 'room proportion'}</div>
+    </div>
+    <div class="metric good">
+      <div class="m-label">Projector distance</div>
+      <div class="m-value">${disp(projDistRec)}</div>
+      <div class="m-sub">${mountPos === 'rear-proj' ? 'behind screen' : mountPos === 'screen-end' ? 'near screen' : mountPos === 'ceiling-over' ? 'ceiling (forward)' : 'ceiling (rear)'}</div>
+    </div>
+    <div class="metric ${shadowMetricClass}" style="grid-column: 1 / -1;">
+      <div class="m-label">Shadow zone assessment</div>
+      <div class="m-value" style="font-size:16px;">${shadowMetricVal}</div>
+      <div class="m-sub">Projector at ${disp(projDistRec)} &mdash; safe zone ends at ${disp(fromFt(arcSafeLineFt))} from screen${projIsBehindArc ? ' (' + disp(fromFt(distIntoArc), 1) + ' into arc)' : ''}</div>
+    </div>
+  `;
+
+  // Build advisory HTML, starting with shadow banner if needed
+  let adv = '';
+
+  if (shadowRisk === 'certain') {
+    adv += `<div class="shadow-banner">
+      <div class="sb-icon">&#9888;</div>
+      <div class="sb-body">
+        <h3>Shadow zone &mdash; golfer will block the beam</h3>
+        <p>Your projector is ${disp(fromFt(distBehindGolfer))} behind the golfer. The beam must travel through the golfer's body and club path to reach the screen, casting a visible shadow on every swing. The beam angle at head height is approximately ${Math.round(beamAngleDeg)}&deg; &mdash; not steep enough to reliably clear the arc.</p>
+        <p>Fix this by choosing one of these mount strategies:</p>
+        <ul class="fix-list">
+          <li><strong>Ceiling over/forward of golfer:</strong> Move the projector so it is at or closer to the screen than the golfer (within ${disp(fromFt(hitDistFt))} of screen). Beam clears the golfer overhead.</li>
+          <li><strong>Short or ultra-short throw near screen:</strong> Shelf-mount just above the screen. Beam travels away from golfer &mdash; zero shadow possible.</li>
+          <li><strong>Rear projection:</strong> Translucent impact screen with projector behind it. Eliminates shadow and golfer interference entirely.</li>
+        </ul>
+      </div>
+    </div>`;
+  } else if (shadowRisk === 'possible') {
+    adv += `<div class="shadow-banner" style="border-color: var(--amber); background: color-mix(in srgb, var(--amber-pale) 20%, transparent);">
+      <div class="sb-icon" style="color:var(--amber);">&#9888;</div>
+      <div class="sb-body">
+        <h3 style="color:var(--amber);">Shadow risk &mdash; verify beam angle before finalising</h3>
+        <p>Your projector position is close to or just behind the golfer's hitting position (${disp(fromFt(distBehindGolfer))} behind). The beam angle at head height is approximately ${Math.round(beamAngleDeg)}&deg;. Whether a shadow appears depends on the exact mount height and swing follow-through position.</p>
+        <ul class="fix-list">
+          <li><strong>Target &gt;20&deg; beam angle</strong> above the golfer's head to reliably clear the full swing arc.</li>
+          <li><strong>Move the projector forward</strong> (closer to the screen) to steepen the beam angle.</li>
+          <li><strong>Test before permanent mounting</strong> &mdash; swing a club at full follow-through and check for shadow.</li>
+        </ul>
+      </div>
+    </div>`;
+  } else if (mountPos !== 'rear-proj' && mountPos !== 'screen-end') {
+    adv += `<div class="advisory ok"><strong>No shadow risk.</strong> Projector is at or forward of the golfer's hitting position &mdash; the beam clears the swing arc from above.</div>`;
+  } else if (mountPos === 'screen-end' || mountPos === 'rear-proj') {
+    adv += `<div class="advisory ok"><strong>No shadow risk.</strong> ${mountPos === 'rear-proj' ? 'Rear projection puts the projector completely behind the screen.' : 'Screen-end mount fires the beam away from the golfer.'} Shadow is not possible with this configuration.</div>`;
+  }
+
+  if (htFt < 8.5)       adv += `<div class="advisory error"><strong>Ceiling too low.</strong> ${disp(fromFt(htFt))} high &mdash; minimum for a full swing is 8.5 ft. High risk of club striking ceiling.</div>`;
+  else if (htFt < 9.5)  adv += `<div class="advisory caution"><strong>Marginal ceiling height.</strong> ${disp(fromFt(htFt))} works for most golfers under 6'2". Consider ceiling padding for safety.</div>`;
+  else                   adv += `<div class="advisory ok"><strong>Ceiling height is good.</strong> ${disp(fromFt(htFt))} provides safe overhead clearance for a full driver swing.</div>`;
+
+  if (widFt < 12)       adv += `<div class="advisory error"><strong>Room too narrow.</strong> ${disp(fromFt(widFt))} wide &mdash; minimum is ~12 ft for a driver swing. Risk of club hitting sidewalls.</div>`;
+  else if (widFt < 14)  adv += `<div class="advisory caution"><strong>Width is tight.</strong> ${disp(fromFt(widFt))} is workable but leaves minimal side clearance. Pad side walls.</div>`;
+  else                   adv += `<div class="advisory ok"><strong>Width is comfortable.</strong> ${disp(fromFt(widFt))} gives adequate side clearance for a full swing arc.</div>`;
+
+  // Launch monitor rear space advisory
+  const rearSpaceAvail = lenFt - hitDistFt - arcRadius;
+  if (launchMon === 'radar' && lenFt < 19) {
+    adv += `<div class="advisory error"><strong>Room too short for radar launch monitor.</strong> Radar units need 6–8 ft behind the golfer plus 10+ ft to the screen — ideally 19+ ft total. Your room is ${disp(fromFt(lenFt))}. Consider a camera or overhead unit instead.</div>`;
+  } else if (launchMon === 'radar') {
+    adv += `<div class="advisory ok"><strong>Radar launch monitor fits.</strong> ${disp(fromFt(rearSpaceAvail))} available behind the golfer — radar needs 6–8 ft. Golfer placed at ${disp(fromFt(hitDistFt))} from screen.</div>`;
+  } else if (launchMon === 'camera') {
+    adv += `<div class="advisory ok"><strong>Camera launch monitor fits.</strong> ${disp(fromFt(rearSpaceAvail))} available behind golfer — camera units need only 1–2 ft beside the ball.</div>`;
+  } else {
+    adv += `<div class="advisory ok"><strong>Overhead launch monitor.</strong> No floor space needed behind the golfer. Golfer placed at ${disp(fromFt(hitDistFt))} from screen.</div>`;
+  }
+
+  if (hitDistFt > lenFt - 5) {
+    adv += `<div class="advisory error"><strong>Room too short to hit from a safe distance.</strong> The recommended minimum tee-to-screen distance is 9 ft, but your room only allows ${disp(fromFt(lenFt - 5))} once space behind the golfer is accounted for. A longer room is needed for a proper setup.</div>`;
+  } else if (minHitDistFt > lenFt * 0.27 && minHitDistFt > 10) {
+    adv += `<div class="advisory caution"><strong>Hitting distance is swing-limited.</strong> Your arc radius of ${disp(fromFt(arcRadius))} requires standing at least ${disp(fromFt(minHitDistFt))} from the screen. Consider a longer room or shorter club for indoor use.</div>`;
+  } else if (lenFt * 0.27 < 10) {
+    adv += `<div class="advisory caution"><strong>Hitting distance set to industry minimum of 10 ft.</strong> Your room proportion would suggest ${disp(fromFt(lenFt * 0.27))}, but 9 ft is the recommended floor (ideal range is 8–10 ft per major simulator manufacturers).</div>`;
+  } else {
+    adv += `<div class="advisory ok"><strong>Hitting distance is good.</strong> ${disp(fromFt(hitDistFt))} from screen is within the ideal 8–10 ft range.</div>`;
+  }
+
+  if (lenFt < 12)       adv += `<div class="advisory error"><strong>Room too short.</strong> Minimum depth is 12 ft for any golf simulator. Your room is ${disp(fromFt(lenFt))}.</div>`;
+  else if (lenFt < 15)  adv += `<div class="advisory caution"><strong>Short room.</strong> ${disp(fromFt(lenFt))} is usable with short-throw or ultra-short-throw projector only. Screen size will be limited.</div>`;
+  else if (lenFt >= 20) adv += `<div class="advisory ok"><strong>Room length is excellent.</strong> ${disp(fromFt(lenFt))} gives great flexibility for screen size and projector placement.</div>`;
+
+  const encW = recScreenW + 2;
+  const encH = recScreenH + 1;
+  adv += `<div class="advisory ok"><strong>Enclosure size:</strong> Build hitting enclosure to approximately ${disp(fromFt(encW))} wide x ${disp(fromFt(encH))} tall. Add 1-2 ft side baffles to catch wayward shots.</div>`;
+
+  if (projType === 'ultra' && lenFt > 18)
+    adv += `<div class="advisory caution"><strong>UST in large room.</strong> Ultra-short-throw works best in rooms under 18 ft. A short-throw projector offers more flexibility in your space.</div>`;
+
+  document.getElementById('advisories').innerHTML = adv;
+
+  const types = [
+    { name: 'Standard throw', ratio: '1.5-2.0x', min: 1.5, max: 2.0, rec: 1.75, tag: 'Most common', tagCls: '' },
+    { name: 'Short throw',    ratio: '0.8-1.5x', min: 0.8, max: 1.5, rec: 1.1,  tag: 'Space saver', tagCls: 'green' },
+    { name: 'Ultra-short',    ratio: '<0.8x',    min: 0.38,max: 0.8,  rec: 0.58, tag: 'Tight rooms', tagCls: 'amber' },
+  ];
+  document.getElementById('proj-grid').innerHTML = types.map(t => `
+    <div class="proj-card">
+      <h4>${t.name}</h4>
+      <p>Throw ratio: ${t.ratio}</p>
+      <div class="throw-val">${disp(fromFt(t.rec * recScreenW))}</div>
+      <p style="font-size:12px;color:var(--text-tertiary);">Range: ${disp(fromFt(t.min * recScreenW))} - ${disp(fromFt(t.max * recScreenW))}</p>
+      <span class="tag ${t.tagCls}">${t.tag}</span>
+    </div>`).join('');
+
+  drawViz(lenFt, widFt, recScreenW, hitDistFt, projDistRecFt, arcRadius, shadowRisk, mountPos, arcSafeLineFt, lmRearSpaceFt, launchMon);
+}
+
+function drawViz(lenFt, widFt, screenW, hitDist, projDist, arcR, shadowRisk, mountPos, arcSafeLine, lmRear, launchMon) {
+  const canvas = document.getElementById('roomViz');
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.offsetWidth || 680;
+  const H = 220;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.height = H + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const bg        = isDark ? '#1f1f1c' : '#f3f2ee';
+  const roomFill  = isDark ? '#252521' : '#ffffff';
+  const borderCol = isDark ? '#3a3a36' : '#c5c3bc';
+  const textCol   = isDark ? '#8a8a82' : '#6b6b63';
+  const screenCol = isDark ? '#52b788' : '#2d6a4f';
+  const projCol   = isDark ? '#fbbf24' : '#b45309';
+  const swingFill = isDark ? '#60a5fa22' : '#3b82f620';
+  const swingBord = isDark ? '#60a5fa' : '#3b82f6';
+  const shadowFill= isDark ? '#f8717130' : '#dc262620';
+  const shadowBord= isDark ? '#f87171' : '#dc2626';
+  const warnFill  = isDark ? '#fbbf2430' : '#f59e0b20';
+  const warnBord  = isDark ? '#fbbf24' : '#d97706';
+
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = 30;
+  const scale = Math.min((W - pad*2) / lenFt, (H - pad*2 - 20) / widFt);
+  const roomPxW = lenFt * scale;
+  const roomPxH = widFt * scale;
+  const rx = pad, ry = (H - roomPxH) / 2 - 8;
+
+  ctx.fillStyle = roomFill;
+  ctx.strokeStyle = borderCol;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(rx, ry, roomPxW, roomPxH, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  // Shadow zone overlay — region from golfer to back wall
+  const hitX  = rx + hitDist * scale;
+  const projX = rx + projDist * scale;
+
+  if (shadowRisk !== 'none') {
+    // Shadow zone starts at the forward edge of the backswing arc, not the golfer's feet
+    const arcSafeX   = rx + arcSafeLine * scale;
+    const zoneEndX   = rx + roomPxW;
+    const fill = shadowRisk === 'certain' ? shadowFill : warnFill;
+    const bord = shadowRisk === 'certain' ? shadowBord : warnBord;
+
+    // Full zone from arc edge to back wall
+    ctx.fillStyle = fill;
+    ctx.fillRect(arcSafeX, ry, zoneEndX - arcSafeX, roomPxH);
+
+    // Dashed boundary line at arc safe edge
+    ctx.strokeStyle = bord;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4,3]);
+    ctx.beginPath();
+    ctx.moveTo(arcSafeX, ry);
+    ctx.lineTo(arcSafeX, ry + roomPxH);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Label
+    ctx.fillStyle = bord;
+    ctx.font = `500 9px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    const labelX = arcSafeX + (zoneEndX - arcSafeX) / 2;
+    ctx.fillText(shadowRisk === 'certain' ? 'shadow zone' : 'check zone', labelX, ry + 11);
+
+    // Small annotation at the arc safe line
+    ctx.fillStyle = bord;
+    ctx.font = `9px system-ui, sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.fillText('arc edge', arcSafeX + 3, ry + roomPxH - 4);
+  }
+
+  // Screen
+  const screenPxH = 8;
+  const screenPxW = screenW * scale;
+  const screenX = rx;
+  const screenY = ry + (roomPxH - screenPxW) / 2;
+  ctx.fillStyle = screenCol;
+  ctx.fillRect(screenX, screenY, screenPxH, screenPxW);
+
+  ctx.save();
+  ctx.fillStyle = screenCol;
+  ctx.font = `500 10px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.translate(screenX + 4, screenY + screenPxW/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText('screen', 0, -3);
+  ctx.restore();
+
+  // Swing arc
+  const hitY = ry + roomPxH / 2;
+  const arcPx = arcR * scale;
+
+  ctx.beginPath();
+  ctx.arc(hitX, hitY, arcPx, 0, Math.PI*2);
+  ctx.fillStyle = swingFill;
+  ctx.fill();
+  ctx.strokeStyle = swingBord;
+  ctx.lineWidth = 0.75;
+  ctx.stroke();
+
+  ctx.fillStyle = isDark ? '#e2e0d8' : '#1a1a18';
+  ctx.beginPath(); ctx.arc(hitX, hitY, 4, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = textCol;
+  ctx.font = `10px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText('golfer', hitX, hitY + arcPx + 12);
+
+  // Launch monitor icon behind the golfer
+  if (lmRear > 0) {
+    const lmX = rx + (hitDist + lmRear) * scale;
+    const lmCol = isDark ? '#a78bfa' : '#7c3aed';
+    // Small rectangle representing the LM unit
+    ctx.fillStyle = lmCol;
+    ctx.fillRect(lmX - 7, hitY - 5, 14, 10);
+    ctx.fillStyle = lmCol;
+    ctx.font = `500 9px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(launchMon === 'radar' ? 'LM (radar)' : 'LM', lmX, hitY + 18);
+    // Dashed line from LM to ball position
+    ctx.setLineDash([2, 3]);
+    ctx.strokeStyle = lmCol + '88';
+    ctx.lineWidth = 0.75;
+    ctx.beginPath();
+    ctx.moveTo(lmX - 7, hitY);
+    ctx.lineTo(hitX + arcPx, hitY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  const projRiskCol = shadowRisk === 'certain' ? shadowBord
+    : shadowRisk === 'possible' ? (isDark ? '#fbbf24' : '#d97706')
+    : projCol;
+
+  // Draw projector icon inside room at top edge for all mount types
+  const projY    = ry + 14;
+  const projTipY = projY + 12;
+
+  ctx.fillStyle = projRiskCol;
+  ctx.beginPath();
+  ctx.moveTo(projX, projY);
+  ctx.lineTo(projX - 7, projTipY);
+  ctx.lineTo(projX + 7, projTipY);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = projRiskCol;
+  ctx.font = `500 10px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText('projector', projX, projY - 3);
+
+  const beamAlpha = shadowRisk === 'certain' ? 'aa' : '66';
+  ctx.setLineDash([2, 4]);
+  ctx.strokeStyle = projRiskCol + beamAlpha;
+  ctx.lineWidth = 0.75;
+  ctx.beginPath();
+  ctx.moveTo(projX, projTipY); ctx.lineTo(screenX + screenPxH, screenY);
+  ctx.moveTo(projX, projTipY); ctx.lineTo(screenX + screenPxH, screenY + screenPxW);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Dimension label
+  ctx.fillStyle = textCol;
+  ctx.font = `10px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(`${lenFt.toFixed(0)} ${unit==='ft'?'ft':'m'}`, rx + roomPxW/2, ry + roomPxH + 16);
+}
+
+window.addEventListener('resize', calc);
+calc();
+</script>
+</body>
+</html>
